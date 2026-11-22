@@ -1,171 +1,321 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#08020a" />
+<title>Somewhere in This Universe</title>
 <style>
-html, body {
+  :root {
+    color-scheme: dark;
+    --pink: #ff4f9a;
+    --rose: #ff9ac7;
+    --deep: #08020a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
     margin: 0;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #030005;
-}
-
-canvas {
+    background: var(--deep);
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  body { position: relative; }
+  canvas {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
-}
+    touch-action: none;
+  }
+  .message {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: clamp(32px, 8vh, 82px);
+    width: min(92vw, 760px);
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    padding: 0 12px;
+    animation: messageIn 2.2s ease both;
+  }
+  .message p {
+    margin: 0;
+    color: #ffe5f1;
+    font-size: clamp(19px, 3.1vw, 31px);
+    line-height: 1.35;
+    letter-spacing: .035em;
+    text-shadow:
+      0 0 8px rgba(255, 111, 177, .95),
+      0 0 22px rgba(255, 50, 139, .72),
+      0 0 48px rgba(255, 40, 130, .42);
+  }
+  .hint {
+    margin-top: 13px;
+    color: rgba(255, 205, 228, .58);
+    font: 10px/1.4 system-ui, sans-serif;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+  }
+  @keyframes messageIn {
+    from { opacity: 0; filter: blur(8px); transform: translate(-50%, 14px); }
+    to   { opacity: 1; filter: blur(0); transform: translate(-50%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .message { animation: none; }
+  }
 </style>
 </head>
 <body>
-<canvas id="heart-canvas"></canvas>
+<canvas id="heart-canvas" aria-label="A glowing, rotating pink particle heart"></canvas>
+<div class="message">
+  <p>Somewhere in this universe, my heart beats for you.</p>
+  <div class="hint">Drag to rotate · Tap or click for a burst</div>
+</div>
+
 <script>
-const canvas = document.getElementById("heart-canvas");
-const ctx = canvas.getContext("2d");
-let width, height;
-function resize() {
-    width = canvas.width = innerWidth;
-    height = canvas.height = innerHeight;
-}
+(() => {
+  "use strict";
 
-addEventListener("resize", resize);
-resize();
-let angleX = 0;
-let angleY = 0;
-let isDragging = false;
-let lastX = 0;
-let lastY = 0;
-const particles = [];
-const fireflies = [];
-const timeStep = 0.03;
-for (let i = 0; i < 15000; i++) {
-    const t = Math.random() * Math.PI * 2;
+  const canvas = document.getElementById("heart-canvas");
+  const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+  if (!ctx) return;
+
+  const TAU = Math.PI * 2;
+  const PARTICLE_COUNT = 10500;
+  const STAR_COUNT = 190;
+  const particles = [];
+  const stars = [];
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let width = 0, height = 0, dpr = 1;
+  let angleX = -0.12, angleY = 0.12;
+  let dragging = false, pointerId = null, lastX = 0, lastY = 0;
+  let lastTime = 0, elapsed = 0, burstPower = 0, burstCooldown = 0;
+
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.7);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize, { passive: true });
+  resize();
+
+  // A volumetric heart: the familiar heart curve with a softly rounded depth.
+  function makeHeartPoint() {
+    const t = Math.random() * TAU;
+    const radial = Math.sqrt(Math.random());
+    const x = 16 * Math.pow(Math.sin(t), 3) * radial;
+    const y = (13 * Math.cos(t) - 5 * Math.cos(2*t) -
+               2 * Math.cos(3*t) - Math.cos(4*t)) * radial;
+    const depthShape = Math.sqrt(Math.max(0, 1 - radial * radial));
+    const z = rand(-1, 1) * (3.2 + 8.5 * depthShape);
+    return { x: x * 10.8, y: -y * 10.8, z: z * 7.2 };
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const target = makeHeartPoint();
+    const hue = rand(326, 353);
     particles.push({
-        x: (Math.random() - 0.5) * width * 1.5,
-        y: (Math.random() - 0.5) * height * 1.5,
-        z: (Math.random() - 0.5) * 1000,
-        targetX: 16 * Math.pow(Math.sin(t), 3) * 19,
-        targetY:
-            -(
-                13 * Math.cos(t) -
-                5 * Math.cos(2 * t) -
-                2 * Math.cos(3 * t) -
-                Math.cos(4 * t)
-            ) * 19,
-
-        targetZ: (Math.random() - 0.5) * 228,
-        color: `hsl(${Math.random() * 50 + 325},100%,${Math.random() * 40 + 50}%)`,
-        size: Math.random() * 2.2 + 0.8,
-        progress: 0,
-        assembleSpeed: Math.random() * 0.001 + 0.003,
-        offset: Math.random() * Math.PI * 2
+      x: rand(-width, width), y: rand(-height, height), z: rand(-500, 500),
+      tx: target.x, ty: target.y, tz: target.z,
+      vx: 0, vy: 0, vz: 0,
+      size: rand(0.65, 1.8),
+      hue,
+      light: rand(62, 82),
+      alpha: rand(0.52, 1),
+      phase: rand(0, TAU),
+      seed: Math.random()
     });
-}
+  }
 
-for (let i = 0; i < 150; i++) {
-    fireflies.push({
-        x: (Math.random() - 0.5) * 1000,
-        y: (Math.random() - 0.5) * 1000,
-        z: (Math.random() - 0.5) * 1000,
-        size: Math.random() * 1.5 + 0.5,
-        alpha: Math.random()
+  for (let i = 0; i < STAR_COUNT; i++) {
+    stars.push({
+      x: rand(-width, width), y: rand(-height, height),
+      z: rand(-500, 500), size: rand(0.45, 1.35),
+      phase: rand(0, TAU), speed: rand(0.5, 1.7)
     });
-}
-function start(x, y) {
-    isDragging = true;
-    lastX = x;
-    lastY = y;
-}
-function move(x, y) {
-    if (!isDragging) return;
-    angleY += (x - lastX) * 0.007;
-    angleX += (y - lastY) * 0.007;
-    lastX = x;
-    lastY = y;
-}
-addEventListener("mousedown", e => start(e.clientX, e.clientY));
-addEventListener("mousemove", e => move(e.clientX, e.clientY));
-addEventListener("mouseup", () => (isDragging = false));
-addEventListener("touchstart", e => {
-    if (e.touches.length === 1) {
-        start(e.touches[0].clientX, e.touches[0].clientY);
-    }
-});
+  }
 
-addEventListener("touchmove", e => {
-    if (e.touches.length === 1) {
-        move(e.touches[0].clientX, e.touches[0].clientY);
-    }
-});
+  function heartBeat(t) {
+    // Two gentle contractions per beat, followed by a relaxed pause.
+    const phase = (t % 1.08) / 1.08;
+    const first = Math.exp(-Math.pow((phase - 0.12) / 0.055, 2));
+    const second = 0.62 * Math.exp(-Math.pow((phase - 0.25) / 0.075, 2));
+    return 1 + 0.075 * first + 0.038 * second;
+  }
 
-addEventListener("touchend", () => (isDragging = false));
-let time = 0;
-function animate() {
-    ctx.fillStyle = "rgba(3,0,5,0.2)";
+  function triggerBurst(x, y) {
+    if (burstCooldown > 0) return;
+    burstPower = 1;
+    burstCooldown = 0.18;
+
+    const cx = width / 2, cy = height / 2;
+    const dx = x - cx, dy = y - cy;
+    const angle = Math.atan2(dy, dx);
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      // Deterministic-looking outward impulse with a little 3D randomness.
+      const a = angle + rand(-1.35, 1.35) + (p.seed - 0.5) * 0.8;
+      const strength = rand(2.5, 8.5) * (0.45 + p.seed);
+      p.vx += Math.cos(a) * strength;
+      p.vy += Math.sin(a) * strength;
+      p.vz += rand(-5.5, 5.5);
+    }
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    pointerId = e.pointerId;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging || e.pointerId !== pointerId) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    angleY += dx * 0.006;
+    angleX = clamp(angleX + dy * 0.006, -1.35, 1.35);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  function endPointer(e) {
+    if (e.pointerId !== pointerId) return;
+    dragging = false;
+    pointerId = null;
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("click", (e) => {
+    // A click without a meaningful drag triggers the burst.
+    if (Math.abs(e.clientX - lastX) < 3 && Math.abs(e.clientY - lastY) < 3) {
+      triggerBurst(e.clientX, e.clientY);
+    }
+  });
+  canvas.addEventListener("dblclick", () => {
+    // Double-click gently resets the heart's orientation.
+    angleX = -0.12;
+    angleY = 0.12;
+  });
+
+  function drawBackground(dt) {
+    ctx.fillStyle = "rgba(8, 2, 10, 0.24)";
     ctx.fillRect(0, 0, width, height);
+
+    const glow = ctx.createRadialGradient(
+      width * 0.5, height * 0.43, 5,
+      width * 0.5, height * 0.43, Math.max(width, height) * 0.62
+    );
+    glow.addColorStop(0, "rgba(100, 13, 57, 0.16)");
+    glow.addColorStop(0.45, "rgba(42, 5, 30, 0.08)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    for (const s of stars) {
+      s.phase += dt * s.speed;
+      const twinkle = 0.18 + (0.5 + 0.5 * Math.sin(s.phase)) * 0.42;
+      const scale = 420 / (420 + s.z);
+      const x = s.x * scale + width / 2;
+      const y = s.y * scale + height / 2;
+      if (x < 0 || x > width || y < 0 || y > height) continue;
+      ctx.fillStyle = `rgba(255, 190, 220, ${twinkle})`;
+      ctx.fillRect(x, y, s.size * scale, s.size * scale);
+    }
+  }
+
+  function animate(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min((now - lastTime) / 1000, 0.033);
+    lastTime = now;
+    elapsed += dt;
+    burstCooldown = Math.max(0, burstCooldown - dt);
+    burstPower = Math.max(0, burstPower - dt * 1.45);
+
+    drawBackground(dt);
+
     const cx = width / 2;
-    const cy = height / 2;
-    time += timeStep;
+    const cy = height * 0.43;
+    const fit = Math.min(width / 650, height / 570, 1.12);
+    const baseScale = fit * 1.0;
+    const pulse = reducedMotion ? 1 : heartBeat(elapsed);
+    const scale = baseScale * pulse;
 
-    fireflies.forEach(f => {
-        f.z -= 0.4;
-        if (f.z < -500) f.z = 500;
-        const scale = 400 / (400 + f.z);
-        const x = f.x * scale + cx;
-        const y = f.y * scale + cy;
-        if (x >= 0 && x <= width && y >= 0 && y <= height) {
-            ctx.fillStyle = `rgba(255,180,220,${
-                Math.abs(Math.sin(time + f.alpha)) * 0.4
-            })`;
-            ctx.fillRect(x, y, f.size * scale, f.size * scale);
-        }
-    });
+    const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+    const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
 
-    const cosX = Math.cos(angleX);
-    const sinX = Math.sin(angleX);
-    const cosY = Math.cos(angleY);
-    const sinY = Math.sin(angleY);
-    particles.forEach(p => {
-        if (p.progress < 1) {
-            p.progress += p.assembleSpeed;
+    // Additive blending creates the soft luminous particle halo.
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
 
-            if (p.progress > 1) p.progress = 1;
-        }
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
 
-        const progress = 1 - Math.pow(1 - p.progress, 3);
-        const bx = p.x + (p.targetX - p.x) * progress;
-        const by = p.y + (p.targetY - p.y) * progress;
-        const bz = p.z + (p.targetZ - p.z) * progress;
-        const wave =
-            p.progress >= 1
-                ? Math.sin(time * 2 + p.offset) * 0.06 + 1
-                : 1;
-        const px = bx * wave;
-        const py = by * wave;
-        const pz = bz * wave;
-        const y1 = py * cosX - pz * sinX;
-        const z1 = py * sinX + pz * cosX;
-        const x2 = px * cosY + z1 * sinY;
-        const z2 = -px * sinY + z1 * cosY;
-        const perspective = 500 / (500 + z2);
-        ctx.beginPath();
-        ctx.arc(
-            x2 * perspective + cx,
-            y1 * perspective + cy,
-            Math.max(0.6, p.size * perspective),
-            0,
-            Math.PI * 2
-        );
+      // Spring-like return to the heart shape after the burst.
+      const damping = burstPower > 0 ? 0.986 : 0.91;
+      p.vx *= damping; p.vy *= damping; p.vz *= damping;
+      p.x += p.vx * (dt * 60);
+      p.y += p.vy * (dt * 60);
+      p.z += p.vz * (dt * 60);
 
-        ctx.fillStyle = p.color;
-        ctx.fill();
-    });
+      const spring = burstPower > 0.01 ? 0.018 : 0.075;
+      p.x += (p.tx - p.x) * spring;
+      p.y += (p.ty - p.y) * spring;
+      p.z += (p.tz - p.z) * spring;
+
+      const wobble = reducedMotion ? 1 : 1 + Math.sin(elapsed * 2.1 + p.phase) * 0.009;
+      const px = p.x * scale * wobble;
+      const py = p.y * scale * wobble;
+      const pz = p.z * scale;
+
+      const y1 = py * cosX - pz * sinX;
+      const z1 = py * sinX + pz * cosX;
+      const x2 = px * cosY + z1 * sinY;
+      const z2 = -px * sinY + z1 * cosY;
+
+      const perspective = 560 / (560 + z2);
+      const sx = x2 * perspective + cx;
+      const sy = y1 * perspective + cy;
+      if (sx < -8 || sx > width + 8 || sy < -8 || sy > height + 8) continue;
+
+      const depthAlpha = clamp(1.15 - z2 / 850, 0.35, 1.35);
+      const radius = Math.max(0.45, p.size * perspective * (0.85 + burstPower * 0.25));
+      const alpha = clamp(p.alpha * depthAlpha, 0.12, 1);
+
+      ctx.beginPath();
+      ctx.fillStyle = `hsla(${p.hue}, 100%, ${p.light}%, ${alpha})`;
+      ctx.arc(sx, sy, radius, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // A restrained halo behind the heart.
+    const haloRadius = Math.min(width, height) * 0.31 * pulse;
+    const halo = ctx.createRadialGradient(cx, cy, haloRadius * 0.08, cx, cy, haloRadius);
+    halo.addColorStop(0, "rgba(255, 55, 143, 0.055)");
+    halo.addColorStop(0.55, "rgba(255, 35, 125, 0.025)");
+    halo.addColorStop(1, "rgba(255, 35, 125, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - haloRadius, cy - haloRadius, haloRadius * 2, haloRadius * 2);
+
     requestAnimationFrame(animate);
-}
-animate();
+  }
+
+  // Start with a clean frame; particles naturally assemble from the darkness.
+  ctx.fillStyle = "#08020a";
+  ctx.fillRect(0, 0, width, height);
+  requestAnimationFrame(animate);
+})();
 </script>
 </body>
 </html>
