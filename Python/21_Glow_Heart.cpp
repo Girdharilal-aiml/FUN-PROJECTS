@@ -114,3 +114,9 @@ def handle_click(x, y):
     draw_neon_tunnel(pulse_offset=anim_step)
     render_hud()
 
+if __name__ == "__main__":
+    t.hideturtle()
+    draw_neon_tunnel(pulse_offset=0)
+    render_hud()
+    screen.onclick(handle_click)
+    screen.mainloop()
