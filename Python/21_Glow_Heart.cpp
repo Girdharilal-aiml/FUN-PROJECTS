@@ -52,3 +52,30 @@ def draw_vortex():
         vortex_t.color(p['color'])
         vortex_t.dot(p['size'])
 
+def draw_neon_tunnel(pulse_offset=0):
+    draw_vortex()
+    palette = color_palettes[current_palette_idx]
+    layers = 12
+    for i in range(layers, 0, -1):
+        scale_factor = (i * 2.2) + (math.sin(pulse_offset + i * 0.4) * 1.5)
+        color_idx = i % len(palette)
+        t.penup()
+        t.color(palette[color_idx])
+        t.pensize(max(1, 4 - (i // 3)))
+        first = True
+        theta = 0
+        while theta <= 2 * math.pi + 0.1:
+            hx, hy = heart_coords(theta, scale=scale_factor)
+            twist = i * 0.05
+            rx = hx * math.cos(twist) - hy * math.sin(twist)
+            ry = hx * math.sin(twist) + hy * math.cos(twist)
+            
+            if first:
+                t.goto(rx, ry)
+                t.pendown()
+                first = False
+            else:
+                t.goto(rx, ry)
+            theta += 0.08
+        t.penup()
+
