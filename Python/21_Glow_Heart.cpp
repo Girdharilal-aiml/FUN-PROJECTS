@@ -79,3 +79,20 @@ def draw_neon_tunnel(pulse_offset=0):
             theta += 0.08
         t.penup()
 
+   
+    t.color("#ffffff")
+    t.pensize(2)
+    first = True
+    theta = 0
+    while theta <= 2 * math.pi + 0.1:
+        hx, hy = heart_coords(theta, scale=3.0)
+        if first:
+            t.goto(hx, hy)
+            t.pendown()
+            first = False
+        else:
+            t.goto(hx, hy)
+        theta += 0.05
+    t.penup()
+    screen.update()
+
