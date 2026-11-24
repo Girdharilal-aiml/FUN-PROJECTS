@@ -105,3 +105,12 @@ def render_hud():
     t.color("#ff0055")
     t.write("", align="center", font=("Courier", 12, "normal"))
 
+anim_step = 0
+def handle_click(x, y):
+    global current_palette_idx, anim_step
+    current_palette_idx = (current_palette_idx + 1) % len(color_palettes)
+    anim_step += 0.8
+    t.clear()
+    draw_neon_tunnel(pulse_offset=anim_step)
+    render_hud()
+
