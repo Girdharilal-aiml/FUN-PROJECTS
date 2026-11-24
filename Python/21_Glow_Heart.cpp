@@ -40,3 +40,15 @@ def heart_coords(t_val, scale=1.0):
          math.cos(4 * t_val))
     return x * scale, y * scale
 
+def draw_vortex():
+    vortex_t.clear()
+    for p in particles:
+        p['angle'] += p['speed']
+        x = p['radius'] * math.cos(p['angle'])
+        y = p['radius'] * math.sin(p['angle'])
+        vortex_t.penup()
+        vortex_t.goto(x, y)
+        vortex_t.pendown()
+        vortex_t.color(p['color'])
+        vortex_t.dot(p['size'])
+
