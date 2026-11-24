@@ -32,3 +32,11 @@ color_palettes = [
 ]
 current_palette_idx = 0
 
+def heart_coords(t_val, scale=1.0):
+    x = 16 * (math.sin(t_val) ** 3)
+    y = (13 * math.cos(t_val) - 
+         5 * math.cos(2 * t_val) - 
+         2 * math.cos(3 * t_val) - 
+         math.cos(4 * t_val))
+    return x * scale, y * scale
+
