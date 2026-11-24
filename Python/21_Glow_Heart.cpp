@@ -96,3 +96,12 @@ def draw_neon_tunnel(pulse_offset=0):
     t.penup()
     screen.update()
 
+def render_hud():
+    t.penup()
+    t.goto(0, 370)
+    t.color("#00f0ff")
+    t.write("", align="center", font=("Courier", 18, "bold"))
+    t.goto(0, -385)
+    t.color("#ff0055")
+    t.write("", align="center", font=("Courier", 12, "normal"))
+
