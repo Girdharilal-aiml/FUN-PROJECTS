@@ -84,8 +84,54 @@
         }
     `;
 
-   
+    const coreGroup = new THREE.Group();
+    scene.add(coreGroup);
+
+    const bhMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const bhGeo = new THREE.SphereGeometry(4, 64, 64);
+    coreGroup.add(new THREE.Mesh(bhGeo, bhMat));
+
+    const auraMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uIntensity: { value: 1.0 } },
+        vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vView;
+            void main() {
+                vNormal = normalize(normalMatrix * normal);
+                vView = normalize(-(modelViewMatrix * vec4(position, 1.0)).xyz);
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: `
+            uniform float uIntensity;
+            varying vec3 vNormal;
+            varying vec3 vView;
+            void main() {
+                float rim = pow(1.0 - max(dot(vNormal, vView), 0.0), 4.0);
+                gl_FragColor = vec4(vec3(1.0, 0.45, 0.1) * rim * uIntensity * 5.0, 1.0);
+            }
+        `,
+        side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending
+    });
+    coreGroup.add(new THREE.Mesh(new THREE.SphereGeometry(4.25, 64, 64), auraMat));
+
+    const instanceCount = 5000;
+    const streakGeo = new THREE.CylinderGeometry(0.01, 0.12, 2.2, 3);
+    streakGeo.rotateX(Math.PI / 2);
     
+    const diskMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+            uTime: { value: 0 },
+            uMorph: { value: 0.1 },
+            uCompression: { value: 1.0 },
+            uIntensity: { value: 1.0 },
+            uOrbitScale: { value: 1.0 }
+        },
+
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+
+
 </script>
 </body>
 </html>
