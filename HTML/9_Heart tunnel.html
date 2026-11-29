@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Heart tunnel</title>
+    <title>Heart Tunnel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
@@ -15,28 +15,40 @@
             font-family: 'Inter', sans-serif;
             touch-action: none;
         }
+
         canvas {
             display: block;
             width: 100vw;
             height: 100vh;
         }
+
         .warp-prompt {
             position: absolute;
-            bottom: 40px;
+            bottom: 38px;
             left: 50%;
             transform: translateX(-50%);
-            color: rgba(0, 240, 255, 0.7);
-            font-size: 13px;
-            letter-spacing: 4px;
+            color: rgba(0, 240, 255, 0.78);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 3px;
+            white-space: nowrap;
             pointer-events: none;
-            animation: pulseText 1.5s infinite alternate ease-in-out;
-            text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+            animation: pulseText 1.8s infinite alternate ease-in-out;
+            text-shadow: 0 0 12px rgba(0, 240, 255, 0.65);
             z-index: 10;
         }
+
         @keyframes pulseText {
-            0% { opacity: 0.3; transform: translateX(-50%) scale(0.95); }
-            100% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+            0% {
+                opacity: 0.4;
+                transform: translateX(-50%) scale(0.97);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(-50%) scale(1.03);
+            }
         }
+
         #scanlines {
             position: absolute;
             inset: 0;
@@ -52,33 +64,66 @@
             z-index: 5;
             opacity: 0.3;
         }
+
+        /* A very soft edge shade adds depth without changing the main effect. */
+        #vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.38) 100%);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        @media (max-width: 600px) {
+            .warp-prompt {
+                bottom: 24px;
+                font-size: 9px;
+                letter-spacing: 2px;
+            }
+        }
     </style>
 </head>
 <body class="relative w-screen h-screen overflow-hidden select-none bg-black">
 
     <div id="canvas-container" class="absolute inset-0 w-full h-full cursor-crosshair"></div>
+    <div id="vignette"></div>
     <div id="scanlines"></div>
-    <div class="warp-prompt"></div>
+    <div class="warp-prompt">HOLD TO WARP&nbsp; • &nbsp;MOVE TO STEER</div>
 
     <script>
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
         const tunnelDepth = 2000;
+
         scene.fog = new THREE.Fog(0x010004, 100, tunnelDepth * 0.85);
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, tunnelDepth + 500);
+
+        const camera = new THREE.PerspectiveCamera(
+            60,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            tunnelDepth + 500
+        );
         camera.position.set(0, 0, 50);
+
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         container.appendChild(renderer.domElement);
+
+        // Build one heart outline and reuse its geometry for every tunnel ring.
         const points = [];
         const resolution = 150;
+
         for (let i = 0; i <= Math.PI * 2; i += (Math.PI * 2) / resolution) {
             const x = 16 * Math.pow(Math.sin(i), 3);
-            const y = 13 * Math.cos(i) - 5 * Math.cos(2 * i) - 2 * Math.cos(3 * i) - Math.cos(4 * i);
+            const y = 13 * Math.cos(i)
+                - 5 * Math.cos(2 * i)
+                - 2 * Math.cos(3 * i)
+                - Math.cos(4 * i);
             points.push(new THREE.Vector3(x, y, 0));
         }
         points.push(points[0]);
+
         const heartGeometry = new THREE.BufferGeometry().setFromPoints(points);
         const ringCount = 180;
         const rings = [];
@@ -96,26 +141,33 @@
             });
 
             const ring = new THREE.Line(heartGeometry, material);
-            ring.position.z = - (i / ringCount) * tunnelDepth;
-            ring.userData = { 
-                index: i,
-                baseScale: 1.2 + (Math.random() * 0.2)
+            ring.position.z = -(i / ringCount) * tunnelDepth;
+            ring.userData = {
+                baseScale: 1.2 + Math.random() * 0.2
             };
+
             scene.add(ring);
             rings.push(ring);
         }
 
+        // Background stars.
         const starCount = 1000;
         const starGeo = new THREE.BufferGeometry();
         const starPos = [];
-        for(let i=0; i<starCount; i++) {
+
+        for (let i = 0; i < starCount; i++) {
             starPos.push(
                 (Math.random() - 0.5) * 400,
-                (Math.random() - 0.5) * 400, 
+                (Math.random() - 0.5) * 400,
                 -(Math.random() * tunnelDepth)
             );
         }
-        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+
+        starGeo.setAttribute(
+            'position',
+            new THREE.Float32BufferAttribute(starPos, 3)
+        );
+
         const starMat = new THREE.PointsMaterial({
             color: 0xffffff,
             size: 1.5,
@@ -123,48 +175,41 @@
             opacity: 0.6,
             blending: THREE.AdditiveBlending
         });
+
         const starSystem = new THREE.Points(starGeo, starMat);
         scene.add(starSystem);
+
         let speed = 3.0;
         let targetSpeed = 3.0;
         let targetFov = 60;
         let mouseX = 0;
         let mouseY = 0;
-        let targetCameraX = 0;
-        let targetCameraY = 0;
-        const windowHalfX = window.innerWidth / 2;
-        const windowHalfY = window.innerHeight / 2;
+
         const clock = new THREE.Clock();
-        window.addEventListener('mousemove', (e) => {
-            mouseX = (e.clientX - windowHalfX) * 0.05;
-            mouseY = (e.clientY - windowHalfY) * 0.05;
-        });
-        window.addEventListener('mousedown', () => {
+
+        // Normalized steering keeps the camera movement consistent on all screen sizes.
+        function updatePointerPosition(event) {
+            mouseX = ((event.clientX / window.innerWidth) * 2 - 1) * 10;
+            mouseY = ((event.clientY / window.innerHeight) * 2 - 1) * 7;
+        }
+
+        function startWarp(event) {
+            updatePointerPosition(event);
             targetSpeed = 35.0;
             targetFov = 110;
-        });
-        window.addEventListener('mouseup', () => {
+        }
+
+        function stopWarp() {
             targetSpeed = 3.0;
             targetFov = 60;
-        });
-        window.addEventListener('touchstart', (e) => {
-            if(e.touches.length > 0) {
-                mouseX = (e.touches[0].clientX - windowHalfX) * 0.05;
-                mouseY = (e.touches[0].clientY - windowHalfY) * 0.05;
-                targetSpeed = 35.0;
-                targetFov = 110;
-            }
-        });
-        window.addEventListener('touchend', () => {
-            targetSpeed = 3.0;
-            targetFov = 60;
-        });
-        window.addEventListener('touchmove', (e) => {
-            if(e.touches.length > 0) {
-                mouseX = (e.touches[0].clientX - windowHalfX) * 0.05;
-                mouseY = (e.touches[0].clientY - windowHalfY) * 0.05;
-            }
-        });
+        }
+
+        // Pointer events cover both mouse and touch input.
+        window.addEventListener('pointermove', updatePointerPosition);
+        window.addEventListener('pointerdown', startWarp);
+        window.addEventListener('pointerup', stopWarp);
+        window.addEventListener('pointercancel', stopWarp);
+        window.addEventListener('blur', stopWarp);
 
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
@@ -174,54 +219,81 @@
 
         function animate() {
             requestAnimationFrame(animate);
-            const elapsedTime = clock.getElapsedTime();
-            const delta = clock.getDelta();
-            speed += (targetSpeed - speed) * 0.05;
-            camera.fov += (targetFov - camera.fov) * 0.08;
+
+            // Use delta time so movement stays much more consistent across frame rates.
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const elapsedTime = clock.elapsedTime;
+            const frameScale = delta * 60;
+
+            const speedEase = 1 - Math.exp(-3.1 * delta);
+            const cameraEase = 1 - Math.exp(-3.1 * delta);
+            const fovEase = 1 - Math.exp(-5.0 * delta);
+
+            speed += (targetSpeed - speed) * speedEase;
+            camera.fov += (targetFov - camera.fov) * fovEase;
             camera.updateProjectionMatrix();
-            targetCameraX = mouseX;
-            targetCameraY = -mouseY;
-            camera.position.x += (targetCameraX - camera.position.x) * 0.05;
-            camera.position.y += (targetCameraY - camera.position.y) * 0.05;
-            camera.rotation.z = -camera.position.x * 0.02;
+
+            camera.position.x += (mouseX - camera.position.x) * cameraEase;
+            camera.position.y += (-mouseY - camera.position.y) * cameraEase;
+            camera.rotation.z = -camera.position.x * 0.012;
+
             rings.forEach((ring) => {
-                ring.position.z += speed;
+                ring.position.z += speed * frameScale;
+
                 if (ring.position.z > 60) {
                     ring.position.z -= tunnelDepth;
                 }
+
                 const depthRatio = Math.abs(ring.position.z) / tunnelDepth;
                 const twist = Math.sin(elapsedTime * 0.8 + ring.position.z * 0.002) * 1.5;
                 ring.rotation.z = twist;
                 ring.position.x = Math.sin(elapsedTime + ring.position.z * 0.005) * 8 * depthRatio;
                 ring.position.y = Math.cos(elapsedTime * 1.2 + ring.position.z * 0.004) * 8 * depthRatio;
-                const beat = Math.pow(Math.max(0, Math.sin(elapsedTime * 4 + ring.position.z * 0.01)), 8);
-                const s = ring.userData.baseScale + beat * 0.5;
-                ring.scale.set(s, s, s);
+
+                const beat = Math.pow(
+                    Math.max(0, Math.sin(elapsedTime * 4 + ring.position.z * 0.01)),
+                    8
+                );
+                const scale = ring.userData.baseScale + beat * 0.5;
+                ring.scale.set(scale, scale, scale);
+
                 const colorLerp1 = (Math.sin(elapsedTime * 2 + ring.position.z * 0.01) + 1) / 2;
                 const colorLerp2 = (Math.cos(elapsedTime * 1.5 + ring.position.z * 0.008) + 1) / 2;
-                let mixColor = colorPink.clone().lerp(colorPurple, colorLerp1);
-                mixColor.lerp(colorCyan, colorLerp2);
-                ring.material.color = mixColor;
-                if(ring.position.z > 20) {
-                    ring.material.opacity = Math.max(0, 0.85 - (ring.position.z - 20) * 0.05);
+
+                // Reuse the ring's existing color object instead of allocating a new one each frame.
+                ring.material.color
+                    .copy(colorPink)
+                    .lerp(colorPurple, colorLerp1)
+                    .lerp(colorCyan, colorLerp2);
+
+                if (ring.position.z > 20) {
+                    ring.material.opacity = Math.max(
+                        0,
+                        0.85 - (ring.position.z - 20) * 0.05
+                    );
                 } else {
                     ring.material.opacity = 0.85;
                 }
             });
 
             const positions = starSystem.geometry.attributes.position.array;
-            for(let i = 0; i < starCount * 3; i += 3) {
-                positions[i + 2] += speed * 1.5;
-                if(positions[i + 2] > 50) {
+
+            for (let i = 0; i < starCount * 3; i += 3) {
+                positions[i + 2] += speed * 1.5 * frameScale;
+
+                if (positions[i + 2] > 50) {
                     positions[i + 2] -= tunnelDepth;
-                    positions[i] = (Math.random() - 0.5) * 400;     
-                    positions[i + 1] = (Math.random() - 0.5) * 400; 
+                    positions[i] = (Math.random() - 0.5) * 400;
+                    positions[i + 1] = (Math.random() - 0.5) * 400;
                 }
             }
+
             starSystem.geometry.attributes.position.needsUpdate = true;
             starSystem.rotation.z = Math.sin(elapsedTime * 0.2) * 0.2;
+
             renderer.render(scene, camera);
         }
+
         animate();
     </script>
 </body>
