@@ -15,3 +15,7 @@ aurora_pen = turtle.Turtle()      # Liquid flowing Northern Lights ribbons
 constellation_pen = turtle.Turtle()# Shimmering starlight heart constellation
 text_pen = turtle.Turtle()        # Typography banner overlay
 
+all_pens = [bg_pen, mountain_pen, aurora_pen, constellation_pen, text_pen]
+for pen in all_pens:
+    pen.hideturtle()
+    pen.speed(0)
