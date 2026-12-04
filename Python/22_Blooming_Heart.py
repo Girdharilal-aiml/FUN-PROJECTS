@@ -19,3 +19,13 @@ all_pens = [bg_pen, mountain_pen, aurora_pen, constellation_pen, text_pen]
 for pen in all_pens:
     pen.hideturtle()
     pen.speed(0)
+
+STARS = []
+for _ in range(180):
+    STARS.append({
+        "x": random.uniform(-490, 490),
+        "y": random.uniform(-200, 410),
+        "size": random.uniform(0.6, 2.2),
+        "brightness": random.uniform(0.3, 1.0),
+        "color": random.choice(["#ffffff", "#a7f3d0", "#bae6fd", "#fbcfe8", "#fef08a"])
+    })
