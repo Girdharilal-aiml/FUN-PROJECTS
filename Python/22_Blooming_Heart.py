@@ -29,3 +29,15 @@ for _ in range(180):
         "brightness": random.uniform(0.3, 1.0),
         "color": random.choice(["#ffffff", "#a7f3d0", "#bae6fd", "#fbcfe8", "#fef08a"])
     })
+
+METEORS = []
+def spawn_meteor():
+    return {
+        "x": random.uniform(-300, 450),
+        "y": random.uniform(150, 380),
+        "dx": random.uniform(-6, -3),
+        "dy": random.uniform(-4, -2),
+        "length": random.uniform(30, 70),
+        "life": 1.0,
+        "decay": random.uniform(0.02, 0.04)
+    }
