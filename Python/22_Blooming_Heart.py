@@ -84,6 +84,11 @@ def draw_mountains():
     mountain_pen.goto(-500, -420)
     mountain_pen.color("#050714")
     mountain_pen.begin_fill()
+    
+    fore_peaks = [
+        (-500, -260), (-320, -190), (-180, -270), (-30, -180), 
+        (110, -250), (280, -170), (420, -240), (500, -200), (500, -420)
+    ]
 
 
 draw_mountains()
