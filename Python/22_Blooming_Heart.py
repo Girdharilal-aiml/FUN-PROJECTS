@@ -49,4 +49,15 @@ NUM_CONSTELLATION_STARS = 42
 HEART_NODES = []
 
 for i in range(NUM_CONSTELLATION_STARS):
-   
+    t = (i / NUM_CONSTELLATION_STARS) * 2 * math.pi
+    scale = 13.0
+    # Parametric heart coordinate
+    hx = scale * (16 * (math.sin(t) ** 3))
+    hy = scale * (13 * math.cos(t) - 5 * math.cos(2*t) - 2 * math.cos(3*t) - math.cos(4*t)) + 90
+    HEART_NODES.append({
+        "x": hx,
+        "y": hy,
+        "base_x": hx,
+        "base_y": hy,
+        "pulse_offset": random.uniform(0, math.pi * 2)
+    })
