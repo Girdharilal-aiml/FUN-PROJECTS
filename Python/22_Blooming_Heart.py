@@ -65,5 +65,19 @@ for i in range(NUM_CONSTELLATION_STARS):
 def draw_mountains():
     mountain_pen.clear()
     
+    # Far mountain range
+    mountain_pen.penup()
+    mountain_pen.goto(-500, -420)
+    mountain_pen.color("#0a0f24")
+    mountain_pen.begin_fill()
+    
+    mountain_peaks = [
+        (-500, -180), (-380, -110), (-260, -190), (-140, -120), 
+        (0, -210), (120, -100), (250, -180), (380, -130), (500, -220), (500, -420)
+    ]
+    for x, y in mountain_peaks:
+        mountain_pen.goto(x, y)
+    mountain_pen.end_fill()
+
 
 draw_mountains()
