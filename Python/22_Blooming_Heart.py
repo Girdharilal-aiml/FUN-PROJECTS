@@ -61,3 +61,9 @@ for i in range(NUM_CONSTELLATION_STARS):
         "base_y": hy,
         "pulse_offset": random.uniform(0, math.pi * 2)
     })
+
+def draw_mountains():
+    mountain_pen.clear()
+    
+
+draw_mountains()
