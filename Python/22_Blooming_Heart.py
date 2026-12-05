@@ -79,5 +79,11 @@ def draw_mountains():
         mountain_pen.goto(x, y)
     mountain_pen.end_fill()
 
+    # Foreground dark ridge
+    mountain_pen.penup()
+    mountain_pen.goto(-500, -420)
+    mountain_pen.color("#050714")
+    mountain_pen.begin_fill()
+
 
 draw_mountains()
