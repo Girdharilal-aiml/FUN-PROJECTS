@@ -89,6 +89,8 @@ def draw_mountains():
         (-500, -260), (-320, -190), (-180, -270), (-30, -180), 
         (110, -250), (280, -170), (420, -240), (500, -200), (500, -420)
     ]
-
+    for x, y in fore_peaks:
+        mountain_pen.goto(x, y)
+    mountain_pen.end_fill()
 
 draw_mountains()
