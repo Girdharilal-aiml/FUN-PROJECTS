@@ -41,3 +41,12 @@ def spawn_meteor():
         "life": 1.0,
         "decay": random.uniform(0.02, 0.04)
     }
+
+for _ in range(3):
+    METEORS.append(spawn_meteor())
+
+NUM_CONSTELLATION_STARS = 42
+HEART_NODES = []
+
+for i in range(NUM_CONSTELLATION_STARS):
+   
