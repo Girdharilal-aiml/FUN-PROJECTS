@@ -94,3 +94,39 @@ def draw_mountains():
     mountain_pen.end_fill()
 
 draw_mountains()
+
+def render_sky(frame):
+    bg_pen.clear()
+    
+    # 1. Draw twinkling ambient stars
+    for idx, star in enumerate(STARS):
+        twinkle = (math.sin(frame * 0.08 + idx * 0.5) + 1) / 2
+        sz = star["size"] * (0.6 + 0.4 * twinkle)
+        bg_pen.penup()
+        bg_pen.goto(star["x"], star["y"])
+        bg_pen.color(star["color"])
+        bg_pen.dot(sz)
+
+    # 2. Update and draw shooting meteors
+    for m in METEORS:
+        if m["life"] > 0:
+            bg_pen.penup()
+            bg_pen.goto(m["x"], m["y"])
+            bg_pen.pendown()
+            
+            # Tail glow
+            tail_x = m["x"] - m["dx"] * (m["length"] / 10)
+            tail_y = m["y"] - m["dy"] * (m["length"] / 10)
+            
+            bg_pen.pensize(2)
+            bg_pen.color("#ffffff")
+            bg_pen.goto(tail_x, tail_y)
+            
+            # Move meteor forward
+            m["x"] += m["dx"]
+            m["y"] += m["dy"]
+            m["life"] -= m["decay"]
+        else:
+            # Respawn meteor
+            if random.random() < 0.03:
+                m.update(spawn_meteor())
