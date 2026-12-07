@@ -130,3 +130,5 @@ def render_sky(frame):
             # Respawn meteor
             if random.random() < 0.03:
                 m.update(spawn_meteor())
+
+AURORA_PALETTE = ["#10b981", "#06b6d4", "#8b5cf6", "#ec4899", "#34d399"]
