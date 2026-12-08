@@ -132,3 +132,41 @@ def render_sky(frame):
                 m.update(spawn_meteor())
 
 AURORA_PALETTE = ["#10b981", "#06b6d4", "#8b5cf6", "#ec4899", "#34d399"]
+
+def render_aurora(elapsed):
+    aurora_pen.clear()
+    
+    # Draw multiple wavy aurora ribbon bands across the heart canopy
+    num_ribbons = 5
+    for band in range(num_ribbons):
+        color = AURORA_PALETTE[band % len(AURORA_PALETTE)]
+        aurora_pen.color(color)
+        aurora_pen.pensize(4 + band * 2)
+        
+        y_center = 90 + (band - 2) * 22
+        
+        aurora_pen.penup()
+        first_point = True
+        
+        # Calculate sine wave along the parametric heart outline
+        for i in range(70):
+            t = (i / 70) * 2 * math.pi
+            scale = 13.0 + 1.2 * math.sin(elapsed * 1.5 + band)
+            
+            # Parametric base heart coordinates
+            base_x = scale * (16 * (math.sin(t) ** 3))
+            base_y = scale * (13 * math.cos(t) - 5 * math.cos(2*t) - 2 * math.cos(3*t) - math.cos(4*t)) + y_center - 20
+            
+            # Harmonic sine wave distortion for liquid Northern Lights flow
+            wave1 = 14 * math.sin(elapsed * 2.2 + base_x * 0.02 + band)
+            wave2 = 8 * math.cos(elapsed * 3.1 + base_y * 0.03 + band * 0.5)
+            
+            ax = base_x + wave1
+            ay = base_y + wave2
+            
+            if first_point:
+                aurora_pen.goto(ax, ay)
+                aurora_pen.pendown()
+                first_point = False
+            else:
+                aurora_pen.goto(ax, ay)
