@@ -170,3 +170,78 @@ def render_aurora(elapsed):
                 first_point = False
             else:
                 aurora_pen.goto(ax, ay)
+
+def render_constellation(elapsed):
+    constellation_pen.clear()
+    
+    # Double heartbeat pulse calculation ("Lub-Dub" rhythm)
+    heartbeat = 1.0 + 0.04 * math.sin(elapsed * 3.8) + 0.02 * math.sin(elapsed * 7.6)
+    
+    # Updated heart nodes positions based on pulse
+    current_coords = []
+    for node in HEART_NODES:
+        nx = node["base_x"] * heartbeat
+        ny = (node["base_y"] - 90) * heartbeat + 90
+        
+        # Add subtle shimmering floating motion
+        nx += 1.8 * math.sin(elapsed * 2.0 + node["pulse_offset"])
+        ny += 1.8 * math.cos(elapsed * 2.5 + node["pulse_offset"])
+        
+        current_coords.append((nx, ny))
+
+    # 1. Connect constellation stars with shimmering light beams
+    constellation_pen.pensize(1.5)
+    for idx in range(len(current_coords)):
+        next_idx = (idx + 1) % len(current_coords)
+        x1, y1 = current_coords[idx]
+        x2, y2 = current_coords[next_idx]
+        
+        # Color shifting along starlight webs
+        beam_color = "#38bdf8" if idx % 2 == 0 else "#f472b6"
+        constellation_pen.color(beam_color)
+        
+        constellation_pen.penup()
+        constellation_pen.goto(x1, y1)
+        constellation_pen.pendown()
+        constellation_pen.goto(x2, y2)
+
+    # 2. Draw glowing constellation star nodes
+    for idx, (cx, cy) in enumerate(current_coords):
+        glow_size = 5.0 + 2.5 * math.sin(elapsed * 4.0 + idx)
+        node_color = "#ffffff" if idx % 3 == 0 else ("#f0abfc" if idx % 3 == 1 else "#7dd3fc")
+        
+        constellation_pen.penup()
+        constellation_pen.goto(cx, cy)
+        constellation_pen.color(node_color)
+        constellation_pen.dot(glow_size)
+
+text_pen.penup()
+text_pen.goto(0, -320)
+text_pen.color("#38bdf8")
+text_pen.write("🌌 AURORA BOREALIS CELESTIAL HEART 🌌", align="center", font=("Courier", 15, "bold"))
+
+text_pen.goto(0, -355)
+text_pen.color("#f472b6")
+text_pen.write("Arctic Northern Lights • Shimmering Constellation • Shooting Meteors", align="center", font=("Georgia", 11, "italic"))
+
+frame = 0
+try:
+    while True:
+        frame += 1
+        elapsed = frame * 0.03
+        
+        # 1. Render cosmic sky & meteors
+        render_sky(frame)
+        
+        # 2. Render flowing liquid Aurora Borealis waves
+        render_aurora(elapsed)
+        
+        # 3. Render heart constellation lines and star nodes
+        render_constellation(elapsed)
+        
+        # Update canvas buffer
+        screen.update()
+        time.sleep(0.016)  # Maintain smooth ~60 FPS
+
+except turtle.TerminatorError:
+    pass
