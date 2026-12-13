@@ -43,3 +43,24 @@ for i in range(num_stars):
 
 screen.update()
 base_y = -260
+
+for idx, r in enumerate([320, 260, 200, 140]):
+    t.penup()
+    t.goto(0, base_y - (r * 0.25))
+    t.pendown()
+    t.pencolor(get_hsv(0.1 + idx * 0.12, 0.8, 0.5))
+    t.pensize(2)
+    steps = 100
+    for i in range(steps + 1):
+        a = (i / steps) * 2 * math.pi
+        x = r * math.cos(a)
+        y = base_y + (r * 0.25) * math.sin(a)
+        if i == 0:
+            t.penup()
+            t.goto(x, y)
+            t.pendown()
+        else:
+            t.goto(x, y)
+        refresh(i, interval=10)
+
+screen.update()
