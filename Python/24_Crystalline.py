@@ -1,35 +1,89 @@
+
 import turtle
+import math
 import random
 
-def draw_branch(t, length, depth):
-    if depth == 0:
+
+def draw_branch(t, length, depth, max_depth):
+    if depth == 0 or length < 3:
         return
-    t.pencolor(0.2, 0.5 + (depth * 0.05), 0.8)
-    t.width(depth * 0.5)
+
+    # Colour gradient: cyan to purple
+    progress = depth / max_depth
+    r = 0.3 + (1 - progress) * 0.5
+    g = 0.4 + progress * 0.4
+    b = 1.0
+
+    t.pencolor(r, g, b)
+    t.pensize(max(1, depth * 0.65))
+
     t.forward(length)
-    for i in range(3):
-        t.right(120)
-        draw_branch(t, length * 0.5, depth - 1)  
+
+    # Save current position and direction
+    position = t.position()
+    heading = t.heading()
+
+    # Left branch
+    t.left(28)
+    draw_branch(t, length * 0.72, depth - 1, max_depth)
+
+    # Right branch
     t.penup()
+    t.goto(position)
+    t.setheading(heading)
+    t.pendown()
+
+    t.right(28)
+    draw_branch(t, length * 0.72, depth - 1, max_depth)
+
+    # Middle branch
+    t.penup()
+    t.goto(position)
+    t.setheading(heading)
+    t.pendown()
+
+    t.left(0)
+    draw_branch(t, length * 0.62, depth - 1, max_depth)
+
+    # Return to starting point
+    t.penup()
+    t.goto(position)
+    t.setheading(heading - 0)
     t.backward(length)
     t.pendown()
 
+
 def main():
     screen = turtle.Screen()
-    screen.setup(width=900, height=900)
-    screen.bgcolor("#020205")
-    screen.tracer(80)
+    screen.setup(900, 900)
+    screen.bgcolor("#050510")
+    screen.title("Neon Fractal Tree")
+    screen.colormode(1.0)
+    screen.tracer(0, 0)
+
     t = turtle.Turtle()
     t.hideturtle()
     t.speed(0)
-    for i in range(8):
+
+    # Draw a circular fractal pattern
+    for i in range(12):
         t.penup()
         t.goto(0, 0)
+        t.setheading(i * 30)
         t.pendown()
-        t.setheading(i * 45)
-        draw_branch(t, 150, 7)
+
+        draw_branch(t, 125, 7, 7)
+
+        screen.update()
+
+    # Centre decoration
+    t.penup()
+    t.goto(0, -8)
+    t.dot(18, "#00e5ff")
+
     screen.update()
     screen.mainloop()
+
 
 if __name__ == "__main__":
     main()
