@@ -16,3 +16,15 @@ def draw_galactic_bloom():
     iterations = 240
     spin = 137.508 
     
+    for i in range(iterations):
+        hue = (0.68 - (i / iterations) * 0.75) % 1.0
+        t.pencolor(colorsys.hsv_to_rgb(hue, 0.8, 1))
+        t.penup()
+        t.goto(0, 0)
+        t.setheading(i * spin)
+        offset = i * 0.6
+        t.forward(offset)
+        t.pendown()
+        t.width(max(1, i / 60))
+    
+
