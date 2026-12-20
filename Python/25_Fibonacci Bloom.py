@@ -38,3 +38,11 @@ def draw_galactic_bloom():
 
     turtle.update()
 
+def main():
+    screen = setup()
+    draw_galactic_bloom()
+    print("Galactic Bloom Rendered")
+    screen.exitonclick()
+
+if __name__ == "__main__":
+    main()
