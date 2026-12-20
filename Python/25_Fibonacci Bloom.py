@@ -27,4 +27,14 @@ def draw_galactic_bloom():
         t.pendown()
         t.width(max(1, i / 60))
     
+        for _ in range(2):
+            t.circle(i * 0.8, 70)
+            t.left(110)
+            t.circle(i * 0.3, 70)
+            t.left(110)
+            
+        if i % 8 == 0:
+            turtle.update()
+
+    turtle.update()
 
