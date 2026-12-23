@@ -60,3 +60,14 @@ def draw_inner_mandala_core():
         t.pendown()
         t.forward(60)
         t.circle(20, 180)
+
+try:
+    draw_zen_ripples()
+    draw_flowing_petals()
+    draw_inner_mandala_core()
+    screen.update()
+    t.penup()
+    t.goto(0, -420)
+    t.color("#94A3B8")
+    t.write("", align="center", font=("Courier", 13, "italic"))
+    
