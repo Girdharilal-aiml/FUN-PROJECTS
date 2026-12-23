@@ -71,3 +71,6 @@ try:
     t.color("#94A3B8")
     t.write("", align="center", font=("Courier", 13, "italic"))
     
+except Exception as e:
+    print(f"An error occurred during drawing: {e}")
+screen.mainloop()
